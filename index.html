@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f8f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Rally | Movement studio</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+ <div class="frame bar">
+  <div class="brand"><svg width="40" height="37" viewBox="0 0 42 38" fill="none" aria-hidden="true"><path d="M3 28.5 15.6 6H26L13.5 28.5H3Z" fill="#14553e"/><path d="M15.8 31.8 26 13.5h10.7L26.5 31.8Z" fill="#389363"/><circle cx="34.5" cy="6" r="5.1" fill="#b1d632"/></svg>Rally</div>
+  <nav aria-label="Main"><button id="workouts" aria-current="page">Workouts</button><button id="library">Movement library</button></nav>
+  <div class="options"><button id="sound" aria-label="Toggle chimes"></button><button id="info" data-icon="info" aria-label="Workout guide"></button></div>
+ </div>
+</header>
+<main class="frame">
+ <section id="plan">
+  <div id="week" aria-label="Five weekly sessions"></div>
+  <div id="returnBar" hidden><button id="return" class="soft" data-icon="left">Back to library</button><span id="position"></span></div>
+  <div id="runner" hidden><button id="leave" class="soft" data-icon="close">End workout</button><strong id="currentDay"></strong><span id="leftTime"></span></div>
+  <div id="mainGrid">
+   <div id="demo">
+    <div id="scene">
+      <div class="ground"></div>
+      <canvas id="screen" role="img" aria-label="Movement demonstration" tabindex="0"></canvas>
+      <div class="overlay">
+       <span class="viewname" id="viewname"></span>
+       <button id="liveOverlay" aria-label="Pause or resume workout"></button><button id="expand" aria-label="Enlarge demonstration" data-icon="expand"></button>
+      </div>
+      <div id="demoBar">
+        <div class="pill"><button id="motion" aria-label="Pause demo"></button><button id="replay" data-icon="again" aria-label="Replay demo"></button><button id="speed" aria-label="Change demo speed">1×</button></div>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub through the demonstration">
+        <div class="pill"><button id="camera" data-icon="orbit" aria-label="Change viewing angle"></button><button id="reset" data-icon="target" aria-label="Reset view"></button></div>
+      </div>
+    </div>
+    <div id="about">
+     <div class="headrow"><h1 id="name"></h1><span id="dose"></span></div>
+     <div id="tags"></div>
+     <div id="sideSelect"></div>
+     <p id="cue"></p>
+     <div id="form"><h2>How to do it</h2><ol id="steps"></ol><div id="tip"></div><a id="guide" target="_blank" rel="noopener noreferrer">View exercise guide</a></div>
+    </div>
+   </div>
+   <aside id="panel">
+    <section id="routine">
+      <div class="planHead"><div><div class="micro" id="focus"></div><h2 id="sessionName"></h2></div><div class="rounds"><button id="first" aria-pressed="true">Round 1</button><button id="second">Round 2</button></div></div>
+      <div id="queue"></div>
+      <div class="actions"><button id="start" class="primary"></button></div>
+      <div id="footnote"></div>
+    </section>
+    <section id="active" hidden>
+      <div class="activity"><span id="phase" class="micro"></span><span id="count" class="micro"></span></div>
+      <div class="track"><div id="line"></div></div>
+      <div class="clock">
+        <svg viewBox="0 0 168 168" aria-hidden="true"><circle cx="84" cy="84" r="78" stroke="#e9eee8"/><circle id="ring" cx="84" cy="84" r="78" pathLength="100" stroke-dasharray="100" stroke-linecap="round" stroke="#23845b"/></svg>
+        <div id="time" role="timer"></div>
+      </div>
+      <div id="call" aria-live="polite"></div><p id="actionTip"></p>
+      <div id="playback"><button id="prev" aria-label="Previous interval" data-icon="prev"></button><button id="pause" class="primary"></button><button id="skip" aria-label="Next interval" data-icon="skip"></button></div>
+      <button id="standing" class="miniLink" hidden></button>
+      <div id="next"></div>
+    </section>
+    <section id="detail" hidden></section>
+   </aside>
+  </div>
+ </section>
+ <section id="browse" hidden>
+  <div class="browseHead"><div><h1>Movement library</h1><p id="results" aria-live="polite"></p></div>
+   <label id="find"><span data-icon="search"></span><input id="query" type="search" aria-label="Search movements" placeholder="Search movements"></label>
+  </div>
+  <div id="filters" aria-label="Movement filters"></div><div id="cards"></div>
+ </section>
+ <section id="complete" hidden></section>
+</main>
+<dialog id="message"><button id="closeDialog" aria-label="Close" data-icon="close"></button><div id="dialogBody"></div></dialog>
+<noscript>Open this file in a browser with JavaScript enabled to view Rally.</noscript>
+<script>/*APP*/</script>
+</body>
+</html>

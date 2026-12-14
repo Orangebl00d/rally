@@ -34,11 +34,12 @@ function sideName(id,side){
   return (side?'Right ':'Left ')+suffix;
 }
 const ids=Object.keys(MOVES),studio3d=studio(),screenCanvas=el('screen'),scrub=el('scrub');
-let day=1,round=1,preview='rock',warmOpen=false,mode='plan',move='',which=1,angle=0,elevation=0,
+const today=(new Date().getDay()+6)%7;
+let day=today<5?today:0,preview=DAYS[day].moves[0],section='work',warmOpen=false,coolOpen=false,mode='plan',move='',which=1,angle=0,elevation=0,
     playing=true,speed=1,playhead=0,dirty=true,drag=null,then=0,lastPaint=0;
 const thumbs=new Map();
 function thumbnail(id){return '<canvas aria-hidden="true" width="340" height="222" data-thumb="'+id+'"></canvas>'}
-const phases={step:.30,arms:.25,march:.25,walk:.25,side:.25,bird:.25,turn:.25,swing:.25,pivot:.25,tap:.25,clock:.47,gate:.46};
+const phases={carry:.25,twistLunge:.26,squatReach:.26,lateral:.25,cossack:.25,airplane:.52,bandRow:.49,kbSwing:.44,bear:.23,ninety:.26,bound:.35,step:.30,arms:.25,march:.25,walk:.25,side:.25,bird:.25,turn:.25,swing:.25,pivot:.25,tap:.25,clock:.47,gate:.46};
 function fillThumb(c){
   const id=c.dataset.thumb;
   if(!thumbs.has(id)){
@@ -75,9 +76,9 @@ function cycle(now){
   if(mode==='live'&&!paused)tick(now);
   if(!el('plan').hidden&&move&&screenCanvas.clientWidth){
     if(playing){
-      const timed=mode==='live'&&intervals[idx].phase==='work';
-      const holdMove=timed&&['plank','balance','hip'].includes(move);
-      const seconds=timed?({balance:20,hip:20,split:5,squat:40/9,calf:40/11,row:4,bridge:40/9}[move]||SHOTS[move][5]):SHOTS[move][5];
+      const timed=mode==='live'&&!early&&intervals[idx].phase==='work';
+      const holdMove=timed&&['plank','fullPlank','balance','hip','hollow'].includes(move);
+      const seconds=holdMove?intervals[idx].duration:SHOTS[move][5];
       playhead+=Math.min(dt,.24)*speed/seconds;
       if(holdMove&&playhead>=1){playhead=1;setPlaying(false);dirty=true}
       else playhead%=1;
@@ -122,6 +123,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('scene').classLi
 function setMove(id,side=1){
   move=id;which=side;const m=MOVES[id];playhead=0;resetCamera();setPlaying(true);
   screenCanvas.setAttribute('aria-label',m.name+'. '+m.note+' Drag or use arrow keys to rotate.');
+  el('levelBar').hidden=true;
   el('name').textContent=m.name;
   el('dose').textContent=m.dose;
   el('tags').innerHTML='<span>'+icon('focus',16)+m.area+'</span><i></i><span>'+icon('gear',16)+(m.gear==='None'?'No equipment':m.gear)+'</span>';
@@ -155,47 +157,134 @@ function view(next){
   if(detail)el('detail').prepend(el('form'));else el('about').append(el('form'));
   enlarge(false);window.scrollTo(0,0);dirty=true;
 }
+const savedKey='rally.targets.v1';
+const levels={};
+let canSave=true;
+try{
+  const data=JSON.parse(localStorage.getItem(savedKey)||'{}');
+  for(const k of Object.keys(TRACKS))if([0,1,2,3].includes(data[k]))levels[k]=data[k];
+}catch{canSave=false}
+function saveLevel(key,value){
+  if(!TRACKS[key]||![0,1,2,3].includes(value))return;
+  levels[key]=value;
+  try{localStorage.setItem(savedKey,JSON.stringify(levels));canSave=true}catch{canSave=false}
+}
+function selected(key){return target(key,levels[key])}
 function drawWeek(){
   el('week').innerHTML=DAYS.map((x,i)=>'<button data-day="'+i+'" aria-pressed="'+(day===i)+'" aria-label="'+x.day+', '+x.title+'"><span class="dayLabel">'+x.short+'</span><span class="dayName">'+x.title+'</span></button>').join('');
 }
-function entry(id){
-  const m=MOVES[id];
-  return '<button class="entry" data-move="'+id+'"'+(preview===id?' aria-current="true"':'')+'><span class="thumb">'+thumbnail(id)+'</span>'+m.name+'<small>'+(['march','step','arms'].includes(id)?m.dose:m.side?'20s / side':'40 sec')+'</small>'+icon('chev')+'</button>';
+function entry(key,part='work'){
+  const isWork=part==='work',t=isWork?selected(key):{id:key,dose:MOVES[key].side?'30s / side':'1 min'};
+  const m=MOVES[t.id],on=preview===key&&section===part;
+  return '<button class="entry" data-move="'+key+'" data-part="'+part+'"'+(on?' aria-current="true"':'')+'><span class="thumb">'+thumbnail(t.id)+'</span><span>'+m.name+(isWork&&t.level!==1?'<i class="flag">'+(t.level===0?'Easier':'Level '+t.level)+'</i>':'')+'</span><small>'+t.dose+'</small>'+icon('chev')+'</button>';
+}
+function bookendList(part,open){
+  const warm=part==='warm';
+  return '<button class="warm" id="'+part+'" aria-expanded="'+open+'"><span class="thumb">'+icon(warm?'sun':'breeze')+'</span>'+(warm?'Warm-up':'Cool-down')+'<small>3 min</small>'+icon('chev')+'</button><div '+(open?'':'hidden')+'>'+DAYS[day][part].map(id=>entry(id,part)).join('')+'</div>';
 }
 function drawQueue(){
-  const d=DAYS[day],list=movesFor(day,round);
+  const d=DAYS[day];
   el('focus').textContent=d.day+' · 20 min';
-  el('sessionName').textContent=d.title;pressed(el('first'),round===1);pressed(el('second'),round===2);
-  el('queue').innerHTML='<button class="warm" id="warm" aria-expanded="'+warmOpen+'"><span class="thumb">'+icon('sun')+'</span>Warm-up<small>5 min</small>'+icon('chev')+'</button><div '+(warmOpen?'':'hidden')+'>'+['march','step','arms'].map(entry).join('')+'</div><div class="hairline"></div>'+list.map(entry).join('')+'<div class="hairline"></div><button class="warm" data-move="walk"'+(preview==='walk'?' aria-current="true"':'')+'><span class="thumb">'+icon('breeze')+'</span>Cool-down walk<small>3 min</small>'+icon('chev')+'</button>';
-  el('footnote').innerHTML='Two rounds of 40 seconds per move and 20 seconds to rest.'+(d.moves.includes('rock')?' Round 2 includes an optional Hip Series hold. <button class="inline" data-alt>Preview step-back taps</button>':'');
+  el('sessionName').textContent=d.title;
+  el('queue').innerHTML=bookendList('warm',warmOpen)+'<div class="blockLabel">2 rounds <span>7 min each</span></div>'+d.moves.map(key=>entry(key)).join('')+'<div class="hairline"></div>'+bookendList('cool',coolOpen);
+  const hint=[
+    'Use a familiar bell. Rest after the listed reps. Stop swings when speed drops.',
+    'Start with the Child Rocker. If kneeling bothers you, choose step-back taps under Easier.',
+    'No long band? Choose Easier for band rows and pull-aparts to see equipment-free options.',
+    'Keep landings quiet. Use side steps instead of bounds when your legs feel tired.',
+    'Use one bell for the carry. Keep split squats unloaded on a stable support.'
+  ];
+  el('footnote').textContent=hint[day];
   el('start').innerHTML=icon('play',17)+' Start workout <small>20:00</small>';
 }
+function levelPicker(key){
+  const level=levels[key]??1;
+  return '<div class="levelPicker" role="group" aria-label="Difficulty for '+MOVES[key].name+'">'+[0,1,2,3].map(n=>{
+    const t=target(key,n);
+    return '<button data-key="'+key+'" data-level="'+n+'" aria-pressed="'+(level===n)+'" title="'+MOVES[t.id].name+' · '+t.dose+'">'+(n===0?'Easier':'Level '+n)+'</button>';
+  }).join('')+'</div>';
+}
+function levelNote(key){
+  const opt=selected(key);
+  return opt.level===0?'In place of '+MOVES[key].name.toLowerCase()+' · '+opt.dose:'Easier option · '+MOVES[TRACKS[key][0]].name;
+}
+function previewMove(){
+  if(section!=='work'){
+    setMove(preview);
+    el('dose').textContent=MOVES[preview].side?'30 sec / side':'1 min';
+    return;
+  }
+  const item=selected(preview);
+  setMove(item.id);
+  el('dose').textContent=item.dose;
+  el('levelBar').hidden=false;
+  el('levelBar').innerHTML=levelPicker(preview)+'<span>'+levelNote(preview)+'</span>';
+}
 function showPlan(){
-  view('plan');drawWeek();drawQueue();setMove(preview);
+  view('plan');drawWeek();drawQueue();previewMove();
 }
 function selectDay(d){
-  day=d;round=1;warmOpen=false;preview=DAYS[day].moves[0];showPlan();
+  day=d;section='work';warmOpen=coolOpen=false;preview=DAYS[day].moves[0];showPlan();
 }
-function chooseRound(r){
-  round=r;preview=movesFor(day,r)[0];drawQueue();setMove(preview);
-}
-function choosePreview(id){
-  preview=id;setMove(id);
+function choosePreview(key,part){
+  preview=key;section=part;previewMove();
   el('queue').querySelectorAll('[data-move]').forEach(b=>{
-    if(b.dataset.move===id)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+    if(b.dataset.move===key&&b.dataset.part===part)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
   });
   if(el('scene').getBoundingClientRect().top<0)el('scene').scrollIntoView({block:'start'});
 }
+function targetsPanel(keys){
+  return keys.map(key=>{
+    const t=selected(key);
+    return '<div class="setting"><div class="settingLabel">'+MOVES[key].name+'<strong>'+t.dose+'</strong></div>'+levelPicker(key)+'<small>'+(t.level===0?'Using '+MOVES[t.id].name:levelNote(key))+'</small></div>';
+  }).join('');
+}
+function pickLevel(e){
+  const b=e.target.closest('[data-level]');
+  if(!b)return false;
+  saveLevel(b.dataset.key,+b.dataset.level);return true;
+}
+function saveNote(){return canSave?'Your choices are saved on this device.':'Settings will last for this tab only.'}
+function editLevels(keys,live=false){
+  const resume=live&&!paused;
+  if(resume)pauseClock(true);
+  if(live&&mode!=='live')return;
+  dialog('<h2>'+(live?'Adjust this exercise':'Edit levels')+'</h2><p>Start at Level 1. When both sets feel controlled with a few reps left, move up one level. Easier swaps the exercise.</p><div id="choices">'+targetsPanel(keys)+'</div><p class="saveNote">'+saveNote()+'</p><button class="primary" id="accept">Done</button>');
+  el('choices').onclick=e=>{
+    if(!pickLevel(e))return;
+    const focusKey=e.target.dataset.key;
+    el('choices').innerHTML=targetsPanel(keys);
+    el('choices').querySelector('[data-key="'+focusKey+'"][aria-pressed="true"]')?.focus({preventScroll:true});
+    el('dialogBody').querySelector('.saveNote').textContent=saveNote();
+  };
+  if(live)el('dialogBody').querySelector('p').textContent='The clock is paused. A new target applies from the current point in the set. Rest if you have already hit it.';
+  el('accept').onclick=()=>el('message').close();
+  el('message').onclose=()=>{
+    el('message').onclose=null;
+    if(live&&mode==='live'){
+      refreshSchedule(keys[0]);if(resume)pauseClock(false);
+    }else if(mode==='plan'){drawQueue();previewMove()}
+  };
+}
+el('levelBar').onclick=e=>{if(pickLevel(e)){drawQueue();previewMove()}};
+el('adjust').onclick=()=>editLevels(DAYS[day].moves);
 el('week').onclick=e=>{const b=e.target.closest('button');if(b)selectDay(+b.dataset.day)};
-el('first').onclick=()=>chooseRound(1);el('second').onclick=()=>chooseRound(2);
 el('queue').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.id==='warm'){warmOpen=!warmOpen;drawQueue()}else choosePreview(b.dataset.move);
+  if(b.id==='warm'){warmOpen=!warmOpen;drawQueue()}
+  else if(b.id==='cool'){coolOpen=!coolOpen;drawQueue()}
+  else choosePreview(b.dataset.move,b.dataset.part);
 };
-el('footnote').onclick=e=>{if(e.target.closest('[data-alt]'))choosePreview('tap')};
-const categories={'All':ids,'Strength':[...new Set([...DAYS[0].moves,...DAYS[3].moves])],
- 'Mobility':[...new Set([...DAYS[1].moves,...DAYS[2].moves,...DAYS[4].moves,'hip','tap'])],
- 'GOATA':['rock','hip'],'Warm-up & cool-down':['march','step','arms','walk']};
+const newIds=Object.keys(TRACKS);
+const categories={
+ 'All':[...newIds,...ids.filter(id=>!TRACKS[id])],
+ 'Strength':[...new Set([...DAYS[0].moves,...DAYS[2].moves,...DAYS[4].moves,'squat','split','push','calf','row','bridge','bird','plank'])],
+ 'Mobility':[...DAYS[1].moves,'ankle','gate','side','hinge','balance','circles','forearm','slides','reach','turn','swing','arch','clock','pivot','tap'],
+ 'Athletic':DAYS[3].moves,
+ 'Kettlebell':['goblet','kbSwing','deadlift','carry'],'Bands':['bandRow','pullApart'],
+ 'GOATA':['rock','hip'],'Warm-up & cool-down':[...new Set(DAYS.flatMap(d=>[...d.warm,...d.cool]))],
+ 'Original 29':ids.filter(id=>!TRACKS[id]||['rock','hip'].includes(id))
+};
 let filter='All',matches=ids,scrollBack=0;
 function browse(){
   const query=el('query').value.toLowerCase().trim().split(/\s+/);
@@ -263,41 +352,70 @@ function wake(){
   }).catch(()=>{});
 }
 function sleepScreen(){if(lock){lock.release().catch(()=>{});lock=null}}
-let intervals=[],paused=true,elapsed=0,base=0,idx=-1,standing=false,skipped=false;
-const floorOption=id=>['rock','hip'].includes(id);
-function shownId(it){return standing&&floorOption(it.id)?'tap':it.id}
-function showInterval(i){
-  const now=intervals[i],next=intervals[i+1],rest=now.phase==='rest',demo=rest?next:now;
-  const id=shownId(demo),m=MOVES[id],side=sideName(id,demo.side);
+let intervals=[],paused=true,elapsed=0,base=0,idx=-1,skipped=false,early=false;
+function readyIndex(){
+  // During recovery the model shows the upcoming set. A completed set
+  // gives all remaining seconds in this slot to recovery.
+  let j=idx+(early?1:0);
+  while(['rest','switch'].includes(intervals[j]?.phase))j++;
+  return Math.min(j,intervals.length-1);
+}
+function showInterval(){
+  const now=intervals[idx],j=readyIndex(),demo=intervals[j],recover=j!==idx;
+  const change=now.phase==='switch'||(early&&now.side===0);
+  const id=demo.id,m=MOVES[id],side=sideName(id,demo.side);
   setMove(id,demo.side??1);
-  el('phase').textContent=({warm:'Warm-up',cool:'Cool-down',rest:'Rest',work:'Round '+now.round+' of 2'})[now.phase];
-  el('count').textContent=now.phase==='work'?'Move '+(now.index+1)+' of 6':rest?'Round '+now.round+' of 2':'';
-  el('call').textContent=rest?'Rest and reset':side||m.name;
-  for(const key of ['call','actionTip'])el(key).toggleAttribute('data-repeat',!rest&&!side);
-  el('actionTip').textContent=rest?'Get ready for '+m.name.toLowerCase()+(side?' ('+side.toLowerCase()+')':'')+'.':m.note;
-  el('prev').disabled=i===0;
-  el('standing').hidden=!floorOption(demo.id);
-  el('standing').textContent=standing?'Return to '+MOVES[demo.id].name:'Use standing step-back taps';
-  el('skip').disabled=!next;
-  el('next').hidden=!next;
-  if(next){
-    const after=next.phase==='rest'?intervals[i+2]:next;
-    const k=shownId(after),label=sideName(k,after.side);
-    const caption=next.phase==='rest'?'After 20 sec rest':next.id===now.id&&next.side!==null?(k==='tap'?'Keep going':k==='circles'?'Reverse direction':'Switch sides'):'Coming up';
-    el('next').innerHTML=thumbnail(k)+'<div><span class="micro">'+caption+'</span><b>'+MOVES[k].name+'</b>'+(label?'<small>'+label+'</small>':'')+'</div>';
+  el('dose').textContent=demo.dose;
+  el('phase').textContent=recover?(change?'Switch sides':'Rest'):({warm:'Warm-up',cool:'Cool-down',work:'Round '+now.round+' of 2'})[now.phase];
+  el('count').textContent=now.round?'Move '+(now.index+1)+' of 5':'Move '+(now.index+1)+' of 3';
+  const work=now.phase==='work'&&!recover;
+  const sided=side?side+' · ':'';
+  const targetLabel=side?sided+demo.short:demo.holdSeconds?demo.short:'Rest after '+demo.short;
+  el('call').textContent=recover?(change?'Change sides':'Rest and reset'):work?targetLabel:side||m.name;
+  for(const key of ['call','actionTip'])el(key).toggleAttribute('data-repeat',!recover&&!side&&!work);
+  el('actionTip').textContent=recover?(change?'Get ready · '+side+'. Pause for extra time if needed.':'Up next · '+m.name+(side?' · '+side.toLowerCase():'')):m.note;
+  el('prev').disabled=idx===0;
+  el('doneSet').hidden=!work;
+  el('doneSet').textContent=(demo.side!==null?'Side done':'Set done')+' · Rest now';
+  el('switchLevel').hidden=!demo.round;
+  el('switchLevel').textContent=!demo.round?'':(demo.level===0?'Easier':'Level '+demo.level)+' · Change exercise or target';
+  el('skip').disabled=j===intervals.length-1&&!recover;
+  el('next').hidden=j===intervals.length-1;
+  if(!el('next').hidden){
+    let k=j+1;
+    while(['rest','switch'].includes(intervals[k].phase))k++;
+    const after=intervals[k],name=sideName(after.id,after.side);
+    const gap=after.start-demo.start-demo.duration;
+    const caption=recover?'Then':after.id===demo.id&&after.side===1?'Switch '+(MOVES[id].side==='direction'?'direction':'sides'):gap?'After '+gap+' sec rest':'Coming up';
+    el('next').innerHTML=thumbnail(after.id)+'<div><span class="micro">'+caption+'</span><b>'+MOVES[after.id].name+'</b><small>'+(name?name+' · ':'')+after.short+'</small></div>';
   }
-  el('viewname').innerHTML=icon('cube',16)+(rest?'Next move':'Drag to rotate');
-  el('cue').textContent=rest?m.note:m.tip;
+  el('viewname').innerHTML=icon('cube',16)+(recover?'Next move':work&&!demo.holdSeconds?'Looping demo':'Drag to rotate');
+  el('cue').textContent=recover?m.note:m.tip;
+  el('active').classList.toggle('recover',recover);
+}
+function refreshSchedule(key){
+  // All variations occupy the same slot. Preserve time already spent and
+  // any earlier sets even if a swap changes the number of side cues.
+  const demo=intervals[readyIndex()];
+  if(demo.key!==key||demo.level===selected(key).level)return;
+  const future=timeline(day,levels);
+  const slot=future.find(x=>x.key===key&&x.round===demo.round&&x.phase==='work').start;
+  intervals=intervals.filter(x=>x.start<slot).concat(future.filter(x=>x.start>=slot));
+  idx=intervals.findIndex(it=>elapsed<it.start+it.duration);
+  if(elapsed>=slot)early=false;
+  showInterval();showTime();
 }
 function showTime(){
-  const it=intervals[idx],left=it.start+it.duration-elapsed;
-  el('ring').style.strokeDashoffset=String(100*(1-clip(left/it.duration)));
+  const it=intervals[idx],j=readyIndex(),recover=j!==idx;
+  const end=recover?intervals[j].start:it.start+it.duration;
+  const left=end-elapsed;
+  el('ring').style.strokeDashoffset=String(100*(1-clip(left/(end-it.start))));
   el('line').style.width=elapsed/12+'%';
   const v=clockText(left),remaining=clockText(1200-elapsed)+' left';
   if(el('time').textContent!==v)el('time').textContent=v;
   if(el('leftTime').textContent!==remaining)el('leftTime').textContent=remaining;
-  const id=shownId(it),title=paused?'Resume':it.phase==='rest'?'Rest':sideName(id,it.side)||MOVES[id].name;
-  const badge=title+' · '+v;
+  const title=paused?'Resume':recover?'Rest':sideName(it.id,it.side)||MOVES[it.id].name;
+  const badge=title+(it.phase==='work'&&!recover?' · '+it.short:'')+' · '+v;
   if(el('liveOverlay').textContent!==badge)el('liveOverlay').textContent=badge;
 }
 function tick(now){
@@ -306,8 +424,12 @@ function tick(now){
   let next=idx;
   while(next+1<intervals.length&&intervals[next+1].start<=elapsed)next++;
   if(next!==idx){
-    idx=next;showInterval(idx);
-    const item=intervals[idx];chime(item.phase==='rest'?430:item.side===1?740:610,item.side===1?2:1);
+    const alreadyResting=early&&next===idx+1;
+    early=false;idx=next;
+    if(!alreadyResting){
+      showInterval();
+      const item=intervals[idx];chime(['rest','switch'].includes(item.phase)?430:item.side===1?740:610,item.side===1?2:1);
+    }
   }
   showTime();
 }
@@ -321,23 +443,36 @@ function pauseClock(yes){
 function jump(i){
   if(i<0||i>=intervals.length)return;
   if(i>idx)skipped=true;
-  idx=i;elapsed=intervals[idx].start;base=performance.now()-elapsed*1000;
-  showInterval(idx);showTime();
+  idx=i;early=false;elapsed=intervals[idx].start;base=performance.now()-elapsed*1000;
+  showInterval();showTime();
 }
 function start(){
-  intervals=timeline(day);idx=0;elapsed=0;skipped=false;standing=preview==='tap';
+  intervals=timeline(day,levels);idx=0;elapsed=0;skipped=early=false;
   view('live');el('currentDay').textContent=DAYS[day].title;
-  showInterval(0);pauseClock(false);chime();
+  speed=1;el('speed').textContent='1×';
+  showInterval();pauseClock(false);chime();
 }
 function finish(){
   paused=true;sleepScreen();chime(660,2);view('done');
-  el('complete').innerHTML=icon('done',56)+'<h1>'+DAYS[day].title+' complete</h1><p>'+(skipped?'You reached the end of the routine with some intervals skipped.':'You finished the 20-minute session.')+'</p><button class="primary" id="home">Back to workouts</button>';
-  el('home').onclick=showPlan;
+  const d=DAYS[day];
+  el('complete').innerHTML=icon('done',48)+'<h1>'+d.title+' complete</h1><p>'+(skipped?'You reached the end with some intervals skipped.':'You finished the 20-minute session.')+'</p><div class="review"><h2>Targets for next time</h2><p>Both sets felt smooth with a few reps left? Move up one level for that exercise. Keep the same target if it felt challenging.</p><div id="reviewLevels">'+targetsPanel(d.moves)+'</div><p class="saveNote">'+saveNote()+'</p></div><button class="primary" id="home">Back to workouts</button>';
+  el('reviewLevels').onclick=e=>{
+    if(pickLevel(e)){
+      el('reviewLevels').innerHTML=targetsPanel(d.moves);
+      el('complete').querySelector('.saveNote').textContent=saveNote();
+    }
+  };
+  el('home').onclick=()=>selectDay(day);
 }
 el('start').onclick=start;
 el('pause').onclick=()=>pauseClock(!paused);
-el('prev').onclick=()=>jump(idx-1);el('skip').onclick=()=>jump(idx+1);
-el('standing').onclick=()=>{standing=!standing;showInterval(idx);showTime()};
+el('prev').onclick=()=>jump(early?idx:idx-1);
+el('skip').onclick=()=>jump(early?readyIndex():idx+1);
+el('doneSet').onclick=()=>{
+  if(intervals[idx]?.phase!=='work'||early)return;
+  early=true;showInterval();showTime();chime(430);
+};
+el('switchLevel').onclick=()=>editLevels([intervals[readyIndex()].key],true);
 el('liveOverlay').onclick=()=>{if(mode==='live')pauseClock(!paused)};
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&mode==='live'&&!paused)pauseClock(true);
@@ -350,6 +485,7 @@ el('closeDialog').onclick=()=>el('message').close();
 function navigate(action){
   if(mode!=='live'){action();return}
   const resume=!paused;pauseClock(true);
+  if(mode!=='live'){action();return}
   dialog('<h2>End this workout?</h2><p>'+clockText(1200-elapsed)+' remaining. Ending the workout resets the timer.</p><button id="confirm" class="primary">End workout</button><button id="stay" class="miniLink">Keep going</button>');
   el('message').onclose=()=>{el('message').onclose=null;if(mode==='live'&&resume)pauseClock(false)};
   el('confirm').onclick=()=>{el('message').close();action()};
@@ -360,7 +496,7 @@ el('workouts').onclick=()=>navigate(showPlan);
 el('library').onclick=()=>navigate(()=>{scrollBack=0;library()});
 el('info').onclick=()=>{
   const resume=mode==='live'&&!paused;if(resume)pauseClock(true);
-  dialog('<h2>Your week in Rally</h2><p>Choose a day to preview the exercises. Start workout always begins with the warm-up. Each day includes 5 minutes to warm up, two 6-minute rounds and a 3-minute walk.</p><p>Keep the two strength sessions apart. Move them to lighter padel days if needed. Aim for a couple of reps in reserve and rest after the listed reps.</p><p>On Tuesday and Friday, try the Hip Series in round 2 if the Child Rocker feels comfortable. Choose standing taps any time. Stop a move if it hurts.</p><p>Drag the model to rotate it. The slider pauses the demo for a closer look. The workout clock runs separately. Keep this page visible while training. Hiding it pauses the timer.</p><p>These are original animated demonstrations. The optional exercise guides open online.</p>');
+  dialog('<h2>Your week in Rally</h2><p>Each day has 3 minutes of warm-up, two 7-minute rounds and 3 minutes of cool-down. Pause for extra preparation or rest whenever needed.</p><p>Choose a level for each exercise. Finish the listed reps, then rest. The timer gives you a window for the set. Stop with two or three good reps left and never rush to beat the clock.</p><p>Use only equipment and loads you can handle with control. Leave room for swings. Choose Easier for bodyweight substitutes, especially when tired after padel. Stop any painful movement.</p><p>After a session you can raise individual targets. Your choices apply across days on this device. No account is needed.</p><p>Drag the model to rotate. Slow down or scrub a rep independently of the workout clock. Hiding this tab pauses the workout.</p><p>Original demonstrations. Optional guides open online. <a target="_blank" rel="noopener noreferrer" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/">ACSM strength guidance</a></p>');
   el('message').onclose=()=>{el('message').onclose=null;if(resume&&mode==='live')pauseClock(false)};
 };
 document.querySelectorAll('[aria-label]').forEach(b=>{if(b.tagName==='BUTTON')b.title=b.getAttribute('aria-label')});

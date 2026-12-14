@@ -50,3 +50,88 @@ dialog{width:min(92vw,454px);border:0;color:var(--ink);border-radius:22px;paddin
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:761px){.inWorkout #tip{display:none}}
 @media(max-width:760px){.inWorkout #call[data-repeat]{display:none}#active #actionTip[data-repeat]{grid-row:3/5;align-self:center;font-size:15px;margin-top:10px}}
+
+/* Workout targets and exercise substitutions */
+#adjust{font-size:13px;padding:8px 14px}
+.planHead{padding-bottom:14px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.planHead h2{font-size:21px}
+.blockLabel{display:flex;align-items:center;justify-content:space-between;color:var(--quiet);margin:4px 4px 7px;padding:11px 6px 3px;border-top:1px solid var(--line);font-size:12px;font-weight:600}
+.blockLabel span{font-weight:500}
+.entry{gap:10px;padding:5px 6px;font-size:14px}
+.entry small,.warm small{font-size:12px}
+.flag{display:block;width:max-content;font-size:11px;font-style:normal;color:var(--green);letter-spacing:0;margin:2px 0 0}
+#levelBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+#levelBar>span,.setting small,.saveNote{font-size:13px;line-height:1.35;color:var(--quiet)}
+.levelPicker{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:38px;background:white}
+.levelPicker button{flex:1;font-size:13px;line-height:1.35;padding:8px 13px;white-space:nowrap;font-weight:650;color:var(--quiet)}
+.levelPicker button+button{border-left:1px solid var(--line)}
+.levelPicker button:hover{background:var(--soft)}
+.levelPicker button[aria-pressed=true]{background:var(--dark);color:#fff}
+.levelPicker button:focus-visible{outline-offset:-3px}
+#levelBar .levelPicker{max-width:100%}
+#levelBar+ #cue{margin-top:12px}
+#dialogBody:has(#choices){display:flex;flex-direction:column;max-height:calc(88dvh - 58px)}
+#dialogBody:has(#choices)>*:not(#choices){flex:none}
+#dialogBody:has(#choices) h2{margin-bottom:4px}
+#dialogBody #choices{overflow-y:auto;overscroll-behavior:contain;padding:0 5px 0 1px;margin:3px 0;min-height:0}
+#dialogBody #choices .setting:first-child{padding-top:12px}
+.setting{border-top:1px solid var(--line);text-align:left;padding:13px 0 12px}
+.settingLabel{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px;gap:12px;font-weight:700}
+.settingLabel strong{font-size:13px;color:var(--green);white-space:nowrap}
+.setting small{display:block;margin-top:7px}
+dialog{max-height:88vh;max-height:88dvh;overscroll-behavior:contain}
+dialog:has(#choices){width:min(94vw,476px);padding-top:24px}
+#dialogBody #accept{margin-top:0}
+body:has(dialog[open]){overflow:hidden}
+#complete{padding:40px 0 20px}
+.review{background:white;text-align:left;max-width:500px;margin:24px auto 0;border-radius:22px;border:1px solid var(--line);padding:23px}
+.review h2{font-size:21px;margin-bottom:10px}
+.review p{font-size:14px;line-height:1.45}
+#reviewLevels{margin:18px 0 8px}
+#complete .levelPicker button{margin-top:0}
+#active #call{font-variant-numeric:tabular-nums}
+#playback{margin-top:16px}
+#doneSet,#switchLevel{display:flex;margin:12px auto 0;font-size:14px}
+#doneSet{width:100%;color:var(--dark);font-size:15px;font-weight:700;background:#e3f0dc;min-height:44px;border-radius:13px}
+#doneSet:hover{background:#d3eccb}
+#switchLevel{min-height:24px}
+#active.recover #ring{stroke:#849362}
+#active.recover #phase{color:#576539}
+#active #call{font-size:21px}
+.clock{width:min(60%,192px);margin:17px auto}
+#active #next{margin-top:14px;padding-top:13px}
+@media(min-width:761px) and (max-width:1100px){
+  .entry{font-size:13px;gap:7px}.entry small{font-size:11.5px}.entry .thumb,.warm .thumb{width:50px}.entry .thumb{height:35px}
+  .planHead h2{font-size:18px}
+  #adjust{font-size:12px;padding:8px 10px}
+}
+@media(max-width:760px){
+  #levelBar{gap:7px;margin-top:10px}
+  #levelBar>span{display:block;font-size:12px}#levelBar .levelPicker{width:100%}
+  #levelBar+ #cue{margin-top:7px}
+  .levelPicker button{font-size:13px;padding:9px 8px}
+  .planHead{margin-bottom:6px;padding-bottom:8px;border:0}
+  .planHead h2{font-size:18px}
+  #adjust{font-size:12px;padding:8px 10px}
+  .entry{font-size:14px;gap:8px;min-height:50px}.entry small{font-size:11px}
+  .entry .thumb{height:36px;width:51px}
+  #active #call{font-size:18px}
+  #active #doneSet{min-height:41px;margin:10px 0 0}
+  #active #switchLevel{margin:9px auto 0}
+  #active #actionTip{line-height:1.32}
+  .inWorkout #scene:not(.big){height:clamp(222px,34svh,345px)}
+  .inWorkout .headrow{margin:10px 0}
+  #scene.big #liveOverlay{font-size:12px}
+  .review,dialog{padding:18px}
+  #dialogBody h2{font-size:22px}
+  #dialogBody p{font-size:14px}
+}
+@media(max-width:380px){
+ .entry{font-size:13px;gap:7px;padding-left:3px;padding-right:2px}
+ .entry .thumb{width:43px;height:30px}
+ .levelPicker button{font-size:12px;padding:8px 6px}
+ #active #call{font-size:16px}
+ .settingLabel{font-size:14px}
+}
+
+@media(max-height:500px){#dialogBody:has(#choices)>p{display:none}#dialogBody:has(#choices) h2{font-size:18px}#dialogBody #accept{min-height:36px}}

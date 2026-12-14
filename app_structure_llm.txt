@@ -12,12 +12,12 @@ None.
 
 The offline version is dist/Rally.html. Double-click the file to open it in a modern browser.
 The three.js renderer uses WebGL 2 when available. The Canvas fallback uses the same joint positions. Exercise guide links open external sites only when clicked.
-The five weekday sessions run for 1,200 seconds each. There are two rounds per session. Tuesday and Friday offer a kneeling progression and a standing substitute with no mandatory waiting period. The user can choose a different day at any time. The timer automatically pauses when the browser tab is hidden.
+The five weekday sessions run for 1,200 seconds each. There are two rounds per session. A 3-minute warm-up precedes two 7-minute rounds and a 3-minute cool-down. Tuesday offers both GOATA exercises immediately with standing alternatives. Three levels and an easier swap are available per exercise. Local storage key rally.targets.v1 stores the chosen levels, with an in-memory fallback. The user can choose a different day at any time. The timer automatically pauses when the browser tab is hidden.
 
 Development
 Use Node 20 or newer, npm ci, npm test and npm run build. Run npm run dev after building to serve dist/Rally.html on http://127.0.0.1:41785/ during local testing. Rebuild and refresh to see edits.
 The bundle includes local fonts, dependency licenses, UI and motion data. Both builds contain the same HTML.
-* library.js contains all 29 exercise names, cues, source links, dose suggestions and form tips.
+* library.js and training.js contain all 49 exercise names, cues, source links, dose suggestions and form tips.
 * timeline.js generates rounds, work, side splits, rests, warm-up and cool-down.
 * motion.js defines the poses, shot presets and joint interpolation in metres.
 * athlete.js defines the procedural skinned body parts and clothing.

@@ -40,13 +40,14 @@
      <div class="headrow"><h1 id="name"></h1><span id="dose"></span></div>
      <div id="tags"></div>
      <div id="sideSelect"></div>
+     <div id="levelBar" hidden></div>
      <p id="cue"></p>
      <div id="form"><h2>How to do it</h2><ol id="steps"></ol><div id="tip"></div><a id="guide" target="_blank" rel="noopener noreferrer">View exercise guide</a></div>
     </div>
    </div>
    <aside id="panel">
     <section id="routine">
-      <div class="planHead"><div><div class="micro" id="focus"></div><h2 id="sessionName"></h2></div><div class="rounds"><button id="first" aria-pressed="true">Round 1</button><button id="second">Round 2</button></div></div>
+      <div class="planHead"><div><div class="micro" id="focus"></div><h2 id="sessionName"></h2></div><button id="adjust" class="soft">Edit levels</button></div>
       <div id="queue"></div>
       <div class="actions"><button id="start" class="primary"></button></div>
       <div id="footnote"></div>
@@ -60,7 +61,8 @@
       </div>
       <div id="call" aria-live="polite"></div><p id="actionTip"></p>
       <div id="playback"><button id="prev" aria-label="Previous interval" data-icon="prev"></button><button id="pause" class="primary"></button><button id="skip" aria-label="Next interval" data-icon="skip"></button></div>
-      <button id="standing" class="miniLink" hidden></button>
+      <button id="doneSet" hidden>Set done · Rest now</button>
+      <button id="switchLevel" class="miniLink" hidden></button>
       <div id="next"></div>
     </section>
     <section id="detail" hidden></section>

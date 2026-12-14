@@ -1,6 +1,26 @@
 // Body coordinates in metres. Facing +Z. The athlete's left is +X.
 // Camera presets: azimuth, elevation, aim Y, height, aim Z, seconds per cycle, minimum width.
 const SHOTS={
+  goblet:[-44,9,.904,2.09,.018,4.5],
+  kbSwing:[-78,8,.89,2.095,.122,2,1.88],
+  carry:[-23,8,.91,2.09,.036,2.2],
+  deadlift:[-58,7,.90,2.10,.023,4],
+  bandRow:[-53,11,.785,1.87,.079,3.5],
+  pullApart:[-14,14,1.247,1.47,.08,3.5,1.98],
+  floorPush:[-69,13,.373,1.33,.01,3.5,2.22],
+  pike:[-68,14,.496,1.52,-.056,4.5,2.04],
+  fullPlank:[-4,13,.416,1.24,.01,20,2.18],
+  hollow:[-69,17,.274,1.12,-.022,20,1.98],
+  bear:[-59,18,.408,1.37,.078,6,2.01],
+  ninety:[-12,30,.397,1.47,.04,8,1.84],
+  singleBridge:[-71,15,.398,1.36,.133,4,2.16],
+  cossack:[-11,10,.834,1.96,0,8,1.78],
+  airplane:[-53,16,.702,2.03,-.065,5,2.30],
+  lateral:[-14,9,.89,2.06,.005,7,2.05],
+  bound:[-17,9,.902,2.13,-.02,5,1.91],
+  twistLunge:[-39,13,.88,2.10,-.146,8,1.95],
+  squatReach:[-18,10,.91,2.09,0,9,2.06],
+  bulgarian:[-66,10,.842,2.01,-.076,4,2.02],
   march:[-36,7,.91,2.10,0,2.2],step:[-8,9,.91,2.08,0,4.8,2.15],arms:[-56,7,.91,2.11,0,2.1],walk:[-63,6,.9,2.10,0,2.25],
   squat:[-63,11,.89,2.10,-.1,4.4],split:[-66,10,.89,2.07,.05,4.2],push:[-70,12,.82,1.95,.44,4.0,2.05],
   calf:[-65,6,.955,2.19,.10,3.2],row:[-41,12,1.19,1.51,.085,3.9],bridge:[-72,17,.25,1.22,0,4.2,2.06],
@@ -57,6 +77,323 @@ function pose(id,t,iSide=1){
   }
   core(V(0,.952,0));standing();both(relax);
   switch(id){
+  case 'goblet':{
+    const dip=hold(t,.46,.54), pitch=.033+.526*dip;
+    core(V(0,.942-.396*dip,-.294*dip),pitch,0,0,0,pitch*.85);
+    both((i,c)=>leg(i,V(.201*c,.085,0),c*.24));
+    // Hold the horns beside the upper chest, clear of the chin.
+    const center=add(add(mid(...p.shoulder),p.up,-.17),p.front,.238);
+    const top=add(center,p.up,.151),grips=both((i,c)=>{
+      const grip=add(add(top,p.up,-.047),X,.096*c);
+      const palm=rotate(V(-.19*c,.79,.57).normalize(),X,pitch);
+      hand(i,add(grip,palm,-.065),rotate(V(.007*c,-1,.075),X,pitch),palm);
+      return grip;
+    });
+    p.load={bell:{top,axis:X,up:p.up},grips};break
+  }
+  case 'kbSwing':case 'deadlift':{
+    const swing=id==='kbSwing';
+    // Extension drives the bell up first. Stay tall until the returning arms
+    // approach the body, then fold at the hips to receive the backswing.
+    const angle=-.47+1.897*w;
+    const hinge=swing?1-sm((angle+.47)/1.18):1-hold(t,.39,.56);
+    const pitch=.016+(swing?.978:1.066)*hinge;
+    const height=.942-(swing?.115*hinge**1.7:.326*hinge);
+    core(V(0,height,-(swing?.301:.358)*hinge),pitch,0,0,0,pitch*.96);
+    both((i,c)=>leg(i,V(c*(swing?.235:.216),.085,0),c*.214));
+    const joint=mid(...p.shoulder);
+    const theta=swing?angle:Math.asin((.18-.114*hinge-joint.z)/.622);
+    const reach=V(0,-Math.cos(theta),Math.sin(theta));
+    const top=add(joint,reach,.622);
+    const grips=both((i,c)=>{
+      const grip=add(top,X,.046*c),palm=dir(p.shoulder[i],grip);
+      const pole=V(c*.42,-Math.sin(theta),-Math.cos(theta));
+      hand(i,add(grip,palm,-.065),pole,palm);
+      return grip;
+    });
+    const arc=swing?theta-.58*(1-w)**2:0;
+    p.load={bell:{top,axis:X,up:V(0,Math.cos(arc),-Math.sin(arc))},grips};break
+  }
+  case 'carry':{
+    const lean=-.081*k-.019*s;
+    core(V(lean,.938-.012*k*k,0),.012,0,0,0,0);
+    both((i,c)=>{
+      const lift=Math.max(0,c*k)**2;
+      leg(i,V(c*.107,.085+.192*lift,.086*lift),.035*c,.071*lift);
+      if(i===iSide)arm(i,V(.218*c,-1,-.065),V(.162*c,-1,.12),V(0,-1,0));
+      else arm(i,V(c*.156,-1,-.104-.26*c*k),V(.094*c,-1,.283-.26*c*k));
+    });
+    const top=add(p.wrist[iSide],V(.006*s,-.061,.008)),grips=[null,null];
+    grips[iSide]=top;
+    p.load={bell:{top,axis:Z,up:Y},grips};break
+  }
+  case 'bandRow':{
+    const pull=hold(t,.415,.56);
+    core(V(0,.836,-.22),.865,0,0,0,.825);
+    standing(.164);
+    const grips=both((i,c)=>{
+      // Both hands travel back to the lower ribs while the trunk stays still.
+      const wrist=add(p.shoulder[i],V(c*(.056+.026*pull),-.572+.393*pull,.026-.128*pull));
+      hand(i,wrist,V(.19*c,.31,-1));
+      p.palm[i]=dir(p.elbow[i],wrist);
+      return add(wrist,p.palm[i],.063);
+    });
+    const band=[grips[0],V(.228,.015,.065),V(.208,.003,.065),
+      V(-.208,.003,.065),V(-.228,.015,.065),grips[1]];
+    p.load={grips,band};break
+  }
+  case 'pullApart':{
+    const pull=hold(t,.425,.535),angle=.129+1.206*pull;
+    core(V(0,.943,0));standing(.142);
+    const grips=both((i,c)=>{
+      const out=a=>V(c*Math.sin(a),-.107,Math.cos(a)).normalize();
+      arm(i,out(angle+.089),out(angle-.099),out(angle-.099));
+      return add(p.wrist[i],p.palm[i],.063);
+    });
+    p.load={grips,band:grips};break
+  }
+  case 'floorPush':
+  case 'pike':{
+    p.bare=true;
+    const piked=id==='pike',u=hold(t,.48,.53);
+    // Pivot over the pads of both big toes. The contact patch stays put
+    // as the heels rise and the shoulders travel forward on the descent.
+    const tilt=piked?.66+.48*u:1.06+.276*u;
+    const sn=Math.sin(tilt),cs=Math.cos(tilt),pad=Math.hypot(.027*sn,.014*cs);
+    const anchor=piked?-.534:-.82;
+    const ankle=V(0,.165*sn+.071*cs+pad,anchor-.165*cs+.071*sn-(.027**2-.014**2)*sn*cs/pad);
+    const shY=piked?.609-.268*u:.618-.405*u;
+    const theta=piked?.423+.325*u:Math.acos((shY-ankle.y)/1.383);
+    const hip=add(ankle,V(0,Math.cos(theta),Math.sin(theta)),.868);
+    const pitch=piked?Math.acos((shY-hip.y)/.515):theta;
+    core(hip,pitch,0,0,0,piked?pitch-.094:pitch-.022);
+    both((i,c)=>{
+      leg(i,add(ankle,X,c*(piked?.147:.123)),0,tilt,V(0,-1,.33));
+      hand(i,V(c*(piked?.238:.249),.044,piked?.142:.426),V(.49*c,.06,-1),V(.08*c,0,1).normalize());
+    });break
+  }
+  case 'fullPlank':{
+    p.bare=true;
+    // Lift from the bottom ankle. The shoulder follows an arc around
+    // the supporting elbow, which stays in one place throughout.
+    const breath=wave(4*t),lift=hold(t,.068,.933);
+    const high=Math.atan2(.144,1.383)+Math.asin(.316/Math.hypot(.144,1.383));
+    const legPitch=.131+(high-.131)*lift;
+    const hipRoll=legPitch+Math.asin(.5*Math.sin(high-legPitch));
+    const across=V(Math.sin(hipRoll),-s*Math.cos(hipRoll),0);
+    const base=V(-s*.806,.048+.049*Math.cos(high),0);
+    const pos=add(base,V(s*Math.cos(legPitch),Math.sin(legPitch),0),.868);
+    const elbow=V(.564*s,.054,0),span=pos.distanceTo(elbow),torso=Math.hypot(.515,.193);
+    const shoulderAngle=Math.atan2(elbow.y-pos.y,s*(elbow.x-pos.x))+
+      Math.acos((span*span+torso*torso-.31**2)/(2*span*torso));
+    const trunk=shoulderAngle+Math.atan2(.193,.515);
+    core(pos,0,0,0,-s*(Math.PI/2-trunk),0);
+    p.headUp=p.up.clone();p.headFront=p.front.clone();
+    p.hip=both((i,c)=>add(pos,across,c*.098));
+    both((i,c)=>{
+      const ankle=add(base,V(Math.sin(high),-s*Math.cos(high),0),c*.049);
+      leg(i,ankle,0,0,Z);p.upFoot[i]=V(s,0,0);
+      if(i===iSide){
+        arm(i,dir(p.shoulder[i],elbow),V(0,-.037,1),Z);
+      }else{
+        const wrist=add(p.hip[i],V(.008*s,.124+.006*breath,.042));
+        hand(i,wrist,V(0,.75,-.88),V(-s,-.12,.02).normalize());
+      }
+    });break
+  }
+  case 'hollow':{
+    p.bare=true;
+    const lift=hold(t,.09,.91),breath=wave(4*t),pitch=-Math.PI/2-.035+lift*(.244+.014*breath);
+    core(V(0,.136,-.004),pitch,0,0,0,pitch+.27*lift);
+    both((i,c)=>{
+      const thigh=.429+.013*breath;
+      p.knee[i]=add(p.hip[i],V(0,Math.cos(thigh),Math.sin(thigh)),.435);
+      foot(i,add(p.knee[i],V(0,-.21,1).normalize(),.435),0,-.53);
+      arm(i,V(.102*c,-.17-.037*lift,1),V(.046*c,-.068,1),V(.01*c,0,1));
+    });break
+  }
+  case 'bear':{
+    p.bare=true;
+    // One diagonal pair advances at a time. Work back along the same
+    // tracks with each support hand and forefoot locked during stance.
+    p.palmUp=[Y,Y];
+    const phase=t*4,step=Math.floor(phase),u=phase-step,active=step%2;
+    const track=[[0,1,1,0,0],[0,0,1,1,0]];
+    const stride=track.map(a=>(a[step]+(a[step+1]-a[step])*sm(u)-.5)*.213);
+    const lift=Math.sin(Math.PI*u)**2;
+    const center=V(0,.531+.009*lift,(stride[0]+stride[1])*.5-.013);
+    core(center,1.43,-.036*sign(active)*lift,.038*sign(active)*lift,0,1.263);
+    both((i,c)=>{
+      const air=i===active?lift:0,back=i!==active?lift:0;
+      leg(i,V(.137*c,.201+.066*back,-.508+stride[1-i]),0,1.41+.145*back,V(0,-1,1));
+      hand(i,V(.218*c,.044+.062*air,.509+stride[i]),V(.26*c,.025,-1),V(.06*c,0,1).normalize());
+    });break
+  }
+  case 'ninety':{
+    p.bare=true;
+    // Keep both feet and hands grounded. Rotate each knee around its
+    // hip-to-ankle line so the two thighs switch together.
+    const swing=Math.cos(TAU*t),angle=1.526*swing,lean=Math.sin(angle);
+    core(V(0,.139,-.09),-.562,.187*lean,0,0,-.198);
+    both((i,c)=>{
+      const diagonal=V(.416*c,0,.442).normalize();
+      const pole=rotate(Y,diagonal,-angle);
+      const sole=Math.cos(angle);
+      // Roll from the sole onto the inside or outside edge of each foot.
+      const height=Math.max(.064*sole+Math.hypot(.021*sole,.048*lean),
+        .071*sole-.033*c*lean+.014,.074*sole+.037*c*lean+Math.hypot(.011*sole,.008*lean));
+      const ankle=V(.514*c,height,.352);
+      leg(i,ankle,0,0,pole);
+      p.foot[i]=rotate(diagonal,Y,angle*.51);
+      p.upFoot[i]=rotate(Y,p.foot[i],-angle);
+      hand(i,V(c*.29,.044,-.431),V(c*.53,-.19,-1),V(.84*c,0,-.54).normalize());
+    });break
+  }
+  case 'singleBridge':{
+    p.bare=true;
+    const lift=hold(t,.39,.55),angle=.045+.401*lift;
+    const shoulder=V(0,.115,-.38),pitch=-Math.PI/2-angle;
+    core(add(shoulder,V(0,Math.sin(angle),Math.cos(angle)),.515),pitch,0,0,0,-Math.PI/2);
+    both((i,c)=>{
+      if(i===iSide){
+        leg(i,V(.119*c,.085,.503),.055*c,0,Y);
+      }else{
+        const extension=.407+.048*lift;
+        const end=add(p.hip[i],V(0,Math.sin(extension),Math.cos(extension)),.868);
+        leg(i,end,0,-1.02,Y);
+      }
+      arm(i,V(.205*c,-.207,1),V(.129*c,-.032,1),Z);
+    });break
+  }
+  case 'cossack':{
+    const lead=t<.5?0:1,m=sign(lead),depth=hold((2*t)%1,.455,.545);
+    // Rotate the long leg out on its heel. Keep the other sole flat.
+    const yaw=.43+.53*depth,lift=.61*depth;
+    const heel=V(-m*(.504-.065*Math.sin(.43)),0,-.065*Math.cos(.43));
+    const ankle=add(heel,rotate(rotate(V(0,.081,.065),X,-lift),Y,-m*yaw));
+    ankle.y+=.004-.0025*depth;
+    const x=m*.375*depth,z=-.069-.164*depth;
+    const reach=.855+.014*depth;
+    const y=ankle.y+Math.sqrt(reach**2-(x-.098*m-ankle.x)**2-(z-ankle.z)**2);
+    core(V(x,y,z),.15+.441*depth);
+    leg(lead,V(m*.504,.085,0),m*.43,0,V(m*(.44-.114*depth),0,1));
+    leg(1-lead,ankle,-m*yaw,-lift,V(-m*.44,depth,1));
+    both(guard);break
+  }
+  case 'airplane':{
+    // Roll the whole pelvis and rib cage about the long axis of the hinged
+    // trunk. The stance hip, planted foot and support hand stay in place.
+    const pitch=1.074,open=-s*(-.28+.99*w);
+    const up=rotate(Y,X,pitch),across=rotate(X,up,open);
+    const center=add(V(.131*s,.876,-.222),across,-.098*s);
+    core(center,pitch,0,0,0,pitch-.1);
+    p.front=rotate(p.front,up,open);
+    p.headFront=rotate(p.headFront,up,.7*open);
+    p.headUp=rotate(p.headUp,up,.7*open);
+    p.hip=both((i,c)=>add(center,across,.098*c));
+    p.shoulder=both((i,c)=>add(add(center,up,.515),across,.193*c));
+    leg(iSide,V(.115*s,.085,0),.036*s);
+    const trail=a=>rotate(rotate(V(0,-1,0),X,a),up,open);
+    p.knee[j]=add(p.hip[j],trail(pitch-.078),.435);
+    foot(j,add(p.knee[j],trail(pitch+.087),.435),0,pitch+.145);
+    p.foot[j]=rotate(p.foot[j],up,open);
+    p.upFoot[j]=rotate(p.upFoot[j],up,open);
+    p.prop={type:'counter',x:0,y:.919,z:.62};
+    hand(iSide,V(.231*s,.961,.62),V(s*.79,.081,-.88),Z);
+    const free=add(add(add(p.hip[j],up,.089),across,-s*.089),p.front,.039);
+    hand(j,free,add(across.clone().multiplyScalar(-s),p.front,-.83),add(p.front,up,-.3).normalize());
+    break
+  }
+  case 'lateral':{
+    const lead=t<.5?0:1,m=sign(lead),h=(2*t)%1,u=Math.min(h,1-h);
+    const gather=ramp(u,0,.08),reach=ramp(u,.08,.309),load=ramp(u,.092,.486);
+    const x=m*(-.075*gather+.612*load);
+    const y=.937-.048*gather-.066*reach-.17*load;
+    core(V(x,y,-.024-.072*reach-.181*load),.068+.36*load+.117*reach);
+    leg(1-lead,V(-m*.14,.085,0),-.085*m);
+    const lift=wave(clip((u-.08)/.229));
+    leg(lead,V(m*(.14+.568*reach),.085+.091*lift,.022*reach),m*(.085+.119*reach));
+    both(guard);break
+  }
+  case 'bound':{
+    const m=t<.5?1:-1,u=(2*t)%1;
+    // Time is in half-cycles of 2.5 seconds. Match takeoff and landing
+    // velocities to 225 ms of free flight, followed by a quiet single-leg hold.
+    const a=.40,b=.49,duration=2.5,flight=(b-a)*duration,gravity=9.81;
+    const speed=gravity*flight*.5,edge=.099,sideSpeed=2*edge/flight;
+    const compress=ramp(u,.13,.28)-ramp(u,.635,.824);
+    let x=-.263,y=.824-.087*compress,z=-.146-.056*compress,pitch=.455+.187*compress;
+    if(u>=a&&u<=b){
+      const sec=duration*(u-a);
+      x=-edge+sideSpeed*sec;
+      y=.934+sec*(speed-.5*gravity*sec);
+      z=-.08;pitch=.268;
+    }else{
+      const before=u<a,span=before ? .12 : .145;
+      const h=clip(1-(before?a-u:u-b)/span);
+      const sweep=(from,to,v)=>from+(to-from)*sm(h)+v*span*duration*h*h*(h-1);
+      x=(before?-1:1)*sweep(.263,edge,-sideSpeed);
+      y=sweep(y,.934,speed);z=sweep(z,-.08,0);pitch=sweep(pitch,.268,0);
+    }
+    core(V(m*x,y,z),pitch,-m*x*.44,0,0,pitch*.48);
+    both((i,c)=>{
+      // Each foot leaves from and lands on the same ball-of-foot contact.
+      const free=c===m?b-u:u-a,roll=ramp(free,-.08,0),trail=ramp(free,0,.33);
+      const theta=.52*roll+.403*trail;
+      const height=.085*Math.cos(theta)+.1723*Math.sin(theta);
+      const clearance=.049*trail+.063*wave(clip(free/.31))+.045*wave(clip((u-a)/(b-a)));
+      const ankle=V(c*(.358-.466*trail),height+clearance,
+        .17*(1-Math.cos(theta))+.074*Math.sin(theta)-.45*trail);
+      leg(i,ankle,0,theta);
+      const drive=-c*m*x/.263;
+      const segment=angle=>V(c*(.238-.15*drive),-Math.cos(angle),Math.sin(angle));
+      arm(i,segment(.685*drive-.05),segment(1.14+drive*.972));
+    });break
+  }
+  case 'twistLunge':{
+    const front=t<.5?0:1,m=sign(front),h=(t*2)%1,u=Math.min(h,1-h);
+    const reach=ramp(u,.073,.304),lower=ramp(u,.104,.381),turn=m*.817*ramp(u,.311,.465);
+    core(V(.069*m*ramp(u,0,.11),.936-.072*reach-.299*lower,-.017-.282*lower-.034*reach),
+      .054+.074*lower,turn,0);
+    leg(front,V(.13*m,.085,0),m*.064);
+    const tilt=.94*reach,lift=wave(clip((u-.073)/.231));
+    leg(1-front,V(-.13*m,.085*Math.cos(tilt)+.184*Math.sin(tilt)+.086*lift,-.765*reach),
+      -m*.064*(1-reach),tilt);
+    both((i,c)=>{
+      const local=v=>rotate(v,Y,turn);
+      hand(i,add(mid(...p.shoulder),local(V(c*.05,-.114,.274))),
+        local(V(.64*c,-1,-.56)),local(V(-.25*c,.86,.2).normalize()));
+    });break
+  }
+  case 'squatReach':{
+    const high=t<.5?0:1,m=sign(high),h=(2*t)%1,u=Math.min(h,1-h);
+    const d=ramp(u,0,.235),open=ramp(u,.20,.463),angle=.976*open*m;
+    const center=V(0,.923-.455*d,-.036-.233*d),pitch=.088+.608*d;
+    core(center,pitch,0,0,0,pitch*.55);
+    // The rotation follows the inclined spine, keeping the hips square.
+    p.front=rotate(p.front,p.up,angle);
+    p.headUp=rotate(p.headUp,p.up,angle*1.22);
+    p.headFront=rotate(p.headFront,p.up,angle*1.22);
+    const across=axis(p.up,p.front);
+    p.shoulder=both((i,c)=>add(add(center,p.up,.515),across,.193*c));
+    both((i,c)=>{
+      leg(i,V(.277*c,.085,0),.397*c,0,V(c*.519,0,1));
+      const reach=i===high?open:0,low=i===high?0:open,sweep=Math.sin(Math.PI*reach);
+      const upper=V(c*(.11+.14*reach+.67*sweep),-.95+.28*d+1.64*reach-.25*low,.27+.37*d-.66*reach-.31*low);
+      const lower=V(c*(-.205+.279*reach+.638*sweep+.32*low),.057-.772*d+1.715*reach,1-.377*d-.623*reach-.91*low);
+      arm(i,upper,lower);
+    });break
+  }
+  case 'bulgarian':{
+    const d=hold(t,.46,.55),tilt=1.224;
+    core(V(.037*s,.876-.312*d,.059-.017*d),.131+.245*d);
+    leg(iSide,V(s*.131,.085,.353),.045*s);
+    // The ball of the back foot stays on the leading edge of the low seat.
+    const top=.244;
+    leg(j,V(-s*.129,top+.073*Math.cos(tilt)+.193*Math.sin(tilt),-.453),0,tilt,V(0,-1,.2));
+    p.prop={type:'bench',x:-s*.129,y:top,z:-.632};
+    both(guard);break
+  }
   case 'march':case 'walk':case 'arms':{
     const high=id==='march',easy=id==='walk',swing=easy?.29:id==='arms'?.86:.52;
     core(V(-k*.044,.94-.027*k*k,0),.034,-k*.106,k*.073);

@@ -2,7 +2,7 @@ const fs=require('node:fs'), {buildSync}=require('esbuild');
 const read=x=>fs.readFileSync(x,'utf8');
 const font=name=>fs.readFileSync('node_modules/@fontsource-variable/'+name+'/files/'+name+'-latin-wght-normal.woff2').toString('base64');
 const lib='import * as THREE from "three"; import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";\n';
-const files=['library','timeline','motion','athlete','fallback','renderer','app'];
+const files=['library','training','timeline','motion','athlete','fallback','renderer','app'];
 let source=lib+files.map(file=>read(file+'.js')).join('\n;\n');
 const js=buildSync({stdin:{contents:source,resolveDir:__dirname},legalComments:'inline',format:'iife',bundle:true,minify:true,write:false,target:'es2020'}).outputFiles[0].text;
 const styles=read('style.css').replaceAll('__HEADFONT__',font('manrope')).replaceAll('__BODYFONT__',font('dm-sans'));

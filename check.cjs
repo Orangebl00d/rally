@@ -1,8 +1,8 @@
 require('./timeline.test.cjs')
 const fs=require('fs'),THREE=require('three'),assert=require('node:assert/strict')
-const {pose,SHOTS,createAthlete,MOVES}=Function('THREE',['motion.js','athlete.js','library.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n;\n')+';return{pose,SHOTS,createAthlete,MOVES}')(THREE)
+const {pose,SHOTS,createAthlete,MOVES}=Function('THREE',['motion.js','athlete.js','library.js','training.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n;\n')+';return{pose,SHOTS,createAthlete,MOVES}')(THREE)
 let model=createAthlete(THREE)
-assert.equal(Object.keys(MOVES).length,29)
+assert.equal(Object.keys(MOVES).length,49)
 for(const id in MOVES){
   assert.ok(SHOTS[id])
   let vals={}
@@ -13,9 +13,9 @@ for(const id in MOVES){
       assert.ok(Number.isFinite(t));if(Math.abs(t)>.02&&Math.abs(t)>Math.abs(vals[b]||0))vals[b]=t.toFixed(3)
     }
   }
-  if(Object.keys(vals).length)console.log('check span',id,vals)
+  assert.deepEqual(vals,{},id+' joint lengths')
 }
-console.log("Validated 29 demonstrations on both sides, 101 samples each.")
+console.log("Validated 49 demonstrations on both sides, 101 samples each.")
 for(const [id,move] of Object.entries(MOVES)){
   assert.equal(move.steps.length,3)
   const side=1,start=pose(id,0,side),samples=[.13,.25,.375,.5,.66,.84].map(t=>pose(id,t,side))
@@ -29,6 +29,9 @@ for(const [id,move] of Object.entries(MOVES)){
     if(id==='forearm')change=Math.max(change,frame.palmUp[side].distanceTo(start.palmUp[side]))
     if(id==='bridge')assert.ok(frame.shoulder[0].distanceTo(start.shoulder[0])<1e-5)
     if(id==='rock')for(const key of ['wrist','knee','ankle'])assert.ok(frame[key][side].distanceTo(start[key][side])<1e-5)
+    if(id==='bulgarian')assert.equal(frame.prop.type,'bench')
+    if(['goblet','kbSwing','deadlift','carry'].includes(id))assert.ok(frame.load.bell)
+    if(['bandRow','pullApart'].includes(id))assert.ok(frame.load.band.length>=2)
     if(['turn','squat','arch'].includes(id))assert.equal(frame.prop.type,'chair')
     if(['slides','reach','ankle'].includes(id))assert.equal(frame.prop.type,'wall')
     if(['calf','push','tap'].includes(id))assert.equal(frame.prop.type,'counter')

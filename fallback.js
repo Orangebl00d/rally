@@ -35,13 +35,42 @@ function drawFallback(canvas,p,id,azimuth,elevation,aim,scale){
       line(wall,'#b9d1cd65',.003,true);
       for(let y=.4;y<=2;y+=.4)line([at(-.47,y,z),at(.47,y,z)],'#99b9b670',.004);
     }else{
-      const half=type==='rail'?.046:type==='chair'?.228:.46;
-      const depth=type==='chair'?.19:type==='rail'?.13:.092;
+      const half=type==='rail'?.046:type==='chair'?.228:type==='bench'?.36:.46;
+      const depth=type==='chair'?.19:type==='bench'?.22:type==='rail'?.13:.092;
       for(const dx of [x-half,x+half])for(const dz of [z-depth,z+depth])line([at(dx,0,dz),at(dx,y,dz)],gray,.024);
       line([at(x-half,y,z-depth),at(x+half,y,z-depth),at(x+half,y,z+depth),at(x-half,y,z+depth)],gray,.035,true);
       if(type==='chair')for(const dx of [x-half,x+half])line([at(dx,y,z-depth),at(dx,y+.39,z-depth),at(x,y+.39,z-depth)],gray,.024);
     }
     c.globalAlpha=1;
+  }
+  const load=p.load;
+  if(load?.bell){
+    const {top:handle,axis,up}=load.bell;
+    const point=(x,y)=>go(go(handle,axis,x),up,y);
+    layer(handle,()=>{
+      line([point(-.064,-.106),point(-.095,-.05),point(-.095,-.02),point(-.073,0),
+        point(.073,0),point(.095,-.02),point(.095,-.05),point(.064,-.106)],'#273d45',.031);
+      for(const s of [1,-1])line([point(s*.091,-.065),point(s*.088,-.073)],'#ff8442',.036)
+    });
+    const body=point(0,-.151);
+    layer(body,()=>{
+      const [x,y]=pt(body);
+      c.beginPath();c.arc(x,y,.094,0,Math.PI*2);
+      c.fillStyle='#263942';c.fill();
+      c.beginPath();c.arc(x,y,.035,0,Math.PI*2);
+      c.strokeStyle='#ff8442';c.lineWidth=.007;c.stroke();
+    });
+  }
+  if(load?.band){
+    const path=load.band;
+    for(let j=1;j<path.length;j++){
+      const a=path[j-1],b=path[j];
+      layer(mix(a,b),()=>line([a,b],'#e14c26',.019),.025);
+    }
+    for(let i=0;i<2;i++){
+      const grip=load.grips[i],tail=go(grip,at((1-2*i)*.042,id==='bandRow'?-.094:-.121,.015),1);
+      layer(grip,()=>line([grip,tail],'#e14c26',.019));
+    }
   }
   const H=mix(...p.hip), S=mix(...p.shoulder), N=go(S,p.headUp,.123), F=go(S,p.headUp,.206);
   const lateral=new V().crossVectors(p.up,p.front), spread=Math.sqrt(Math.max(0,1-lateral.dot(view)**2));
@@ -89,6 +118,12 @@ function drawFallback(canvas,p,id,azimuth,elevation,aim,scale){
     limb(sh,mix(sh,el,.35),.07,.064,fern);
     limb(mix(sh,el,.39),el,.055,.041,skin);limb(el,wr,.044,.026,skin);
     layer(mix(sh,el,.4),()=>line([mix(sh,el,.38),mix(sh,el,.405)],lime,.037),.065);
+    if(load?.grips[i]){
+      const grip=load.grips[i];
+      limb(wr,grip,.028,.039,skin,.055);
+      layer(grip,()=>line([go(grip,p.palm[i],.014),go(grip,p.palm[i],.019)],'#e1a47c',.037),.071);
+      continue;
+    }
     const dir=p.palm[i], axis=lateral.clone().multiplyScalar(s);
     if(p.palmUp)axis.copy(p.palmUp[i]); else if(p.twist)axis.applyAxisAngle(dir,p.twist[i]);
     const edge=new V().crossVectors(axis,dir).normalize(), palm=go(wr,dir,.063);
